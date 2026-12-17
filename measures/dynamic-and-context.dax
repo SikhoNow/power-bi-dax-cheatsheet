@@ -1,0 +1,59 @@
+// ============================================================
+// Dynamic measures, scope checks and inactive relationships
+// ============================================================
+
+// Disconnected table for a metric picker slicer (Modeling > New table):
+// Metric Picker =
+// DATATABLE ( "Metric", STRING, "Order", INTEGER,
+//     { { "Revenue", 1 }, { "Units Sold", 2 }, { "Bills", 3 }, { "Average Bill Value", 4 } } )
+
+// Returns the metric chosen in the slicer. SELECTEDVALUE returns the default
+// ("Revenue") when zero or several values are selected.
+Selected Metric =
+SWITCH (
+    SELECTEDVALUE ( 'Metric Picker'[Metric], "Revenue" ),
+    "Revenue", [Revenue],
+    "Units Sold", [Units Sold],
+    "Bills", [Bills],
+    "Average Bill Value", [Average Bill Value]
+)
+
+// Dynamic title for a visual: Format > Title > fx > Field value > this measure.
+Selected Metric Title =
+SELECTEDVALUE ( 'Metric Picker'[Metric], "Revenue" ) & " by month"
+
+// SWITCH ( TRUE (), ... ) for banding. Conditions are checked in order.
+Store Band =
+VAR R = [Revenue]
+RETURN
+    SWITCH (
+        TRUE (),
+        ISBLANK ( R ), BLANK (),
+        R >= 1000000, "High",
+        R >= 500000, "Medium",
+        "Low"
+    )
+
+// HASONEVALUE: true when exactly one value of the column is in context.
+// Useful to hide a measure on total rows.
+Selected City =
+IF ( HASONEVALUE ( Store[city] ), VALUES ( Store[city] ), "All cities" )
+
+// ISINSCOPE: true when the column is being grouped at the current level of a matrix.
+// Shows each store's share of its city, and each city's share of the grand total.
+Share of Parent % =
+SWITCH (
+    TRUE (),
+    ISINSCOPE ( Store[store] ),
+        DIVIDE ( [Revenue], CALCULATE ( [Revenue], ALLEXCEPT ( Store, Store[city] ) ) ),
+    ISINSCOPE ( Store[city] ),
+        DIVIDE ( [Revenue], CALCULATE ( [Revenue], ALL ( Store ) ) ),
+    1
+)
+
+// USERELATIONSHIP activates an inactive relationship for one calculation.
+// Example: if Sales had a second date column, say Sales[delivery_date], related to 'Date'[Date]
+// as an inactive relationship, this measure would count revenue by delivery date.
+// (The kirana dataset has only one date column; this is shown for the pattern.)
+// Revenue by Delivery Date =
+// CALCULATE ( [Revenue], USERELATIONSHIP ( Sales[delivery_date], 'Date'[Date] ) )

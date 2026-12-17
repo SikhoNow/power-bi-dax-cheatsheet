@@ -1,0 +1,32 @@
+// ============================================================
+// Date table (calculated table)
+// Model: kirana sales star schema, see README.md
+// Covers the dataset's Indian fiscal year 2025-26 (April to March).
+// After creating it: Table tools > Mark as date table > column 'Date'[Date],
+// then relate 'Date'[Date] (one) to Sales[Date] (many).
+// ============================================================
+
+Date =
+VAR FirstDate = DATE ( 2025, 4, 1 )
+VAR LastDate  = DATE ( 2026, 3, 31 )
+RETURN
+    ADDCOLUMNS (
+        CALENDAR ( FirstDate, LastDate ),
+        "Year", YEAR ( [Date] ),
+        "Month Number", MONTH ( [Date] ),
+        "Month", FORMAT ( [Date], "MMM" ),
+        "Year Month", FORMAT ( [Date], "YYYY-MM" ),
+        "Weekday", FORMAT ( [Date], "ddd" ),
+        "Weekday Number", WEEKDAY ( [Date], 2 ),            // 1 = Monday ... 7 = Sunday
+        "Is Weekend", WEEKDAY ( [Date], 2 ) >= 6,
+        // Indian fiscal year: April to March. FY 2025-26 runs 1 Apr 2025 to 31 Mar 2026.
+        "Fiscal Year",
+            VAR StartYear = IF ( MONTH ( [Date] ) >= 4, YEAR ( [Date] ), YEAR ( [Date] ) - 1 )
+            RETURN "FY " & StartYear & "-" & RIGHT ( StartYear + 1, 2 ),
+        // Fiscal month: April = 1 ... March = 12 (use it to sort the Month column in fiscal order)
+        "Fiscal Month Number", MOD ( MONTH ( [Date] ) + 8, 12 ) + 1,
+        "Fiscal Quarter", "Q" & ( INT ( MOD ( MONTH ( [Date] ) + 8, 12 ) / 3 ) + 1 )
+    )
+
+// Alternative when you want the range to follow the data automatically:
+// Date = CALENDARAUTO ( 3 )   // 3 = fiscal year ends in March

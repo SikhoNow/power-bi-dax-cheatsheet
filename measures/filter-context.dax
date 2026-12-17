@@ -1,0 +1,42 @@
+// ============================================================
+// CALCULATE and filter context
+// ============================================================
+
+// Simple filter argument: overrides any existing filter on Product[category].
+Dairy Revenue =
+CALCULATE ( [Revenue], Product[category] = "Dairy" )
+
+// KEEPFILTERS intersects with the existing filter instead of replacing it.
+// On a Snacks row this returns BLANK, while [Dairy Revenue] would still show Dairy revenue.
+Dairy Revenue (keep filters) =
+CALCULATE ( [Revenue], KEEPFILTERS ( Product[category] = "Dairy" ) )
+
+// FILTER over a table: use it when the condition needs a measure or several columns.
+// Revenue from bill lines worth 1,000 rupees or more.
+Revenue from Big Bills =
+CALCULATE (
+    [Revenue],
+    FILTER ( Sales, Sales[qty] * Sales[unit_price] - Sales[discount] >= 1000 )
+)
+
+// ALL removes filters from a table or column. Here: revenue for all cities, ignoring the city filter.
+Revenue All Cities =
+CALCULATE ( [Revenue], ALL ( Store[city] ) )
+
+// Share of the grand total, ignoring every filter on the Store table.
+City Share of Total % =
+DIVIDE ( [Revenue], CALCULATE ( [Revenue], ALL ( Store ) ) )
+
+// REMOVEFILTERS is the clearer name for ALL when used as a CALCULATE modifier.
+Revenue All Categories =
+CALCULATE ( [Revenue], REMOVEFILTERS ( Product[category] ) )
+
+// ALLSELECTED keeps filters coming from outside the visual (slicers, page filters)
+// but removes the ones from the visual itself. Use it for "% of what is shown".
+Share of Visible Total % =
+DIVIDE ( [Revenue], CALCULATE ( [Revenue], ALLSELECTED ( Product[category] ) ) )
+
+// ALLEXCEPT removes all filters on the table except the listed columns.
+// Store share within its city: keeps the city filter, removes the store filter.
+Store Share within City % =
+DIVIDE ( [Revenue], CALCULATE ( [Revenue], ALLEXCEPT ( Store, Store[city] ) ) )

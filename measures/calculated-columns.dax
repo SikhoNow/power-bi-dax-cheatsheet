@@ -1,0 +1,27 @@
+// ============================================================
+// Calculated columns (evaluated once per row at refresh, stored in the model)
+// Prefer measures for anything you aggregate; use columns for slicing, grouping or sorting.
+// ============================================================
+
+// In Sales: line revenue, if you need it as a column (for example to bucket bills).
+// For totals, the [Revenue] measure with SUMX is enough and keeps the model smaller.
+Line Revenue =
+Sales[qty] * Sales[unit_price] - Sales[discount]
+
+// In Sales: bill size band, usable on an axis or slicer.
+Bill Size =
+SWITCH (
+    TRUE (),
+    Sales[Line Revenue] >= 1000, "1,000 and above",
+    Sales[Line Revenue] >= 500, "500 to 999",
+    "Below 500"
+)
+
+// In Store: RELATED is not needed here because city already lives in Store.
+// In Sales, to bring a value from a dimension (the "one" side) into the fact row:
+Store City =
+RELATED ( Store[city] )
+
+// In Store: count of bill lines per store, using RELATEDTABLE (the "many" side).
+Store Bills =
+COUNTROWS ( RELATEDTABLE ( Sales ) )

@@ -1,0 +1,51 @@
+// ============================================================
+// Basic measures: aggregation, DIVIDE and variables
+// Fact table: Sales (one row = one bill line)
+// Revenue per line = qty * unit_price - discount (discount is in rupees for the whole line)
+// ============================================================
+
+// Gross value before discount. SUMX evaluates the expression row by row, then sums.
+Gross Sales =
+SUMX ( Sales, Sales[qty] * Sales[unit_price] )
+
+// Total discount in rupees.
+Total Discount =
+SUM ( Sales[discount] )
+
+// Net revenue. Discount is already a rupee amount per line, so subtract it per row.
+Revenue =
+SUMX ( Sales, Sales[qty] * Sales[unit_price] - Sales[discount] )
+
+// Units sold.
+Units Sold =
+SUM ( Sales[qty] )
+
+// Number of bill lines. In this dataset one line = one bill.
+Bills =
+COUNTROWS ( Sales )
+
+// Distinct products sold in the current filter context.
+Products Sold =
+DISTINCTCOUNT ( Sales[product] )
+
+// Average bill value. DIVIDE returns BLANK instead of an error when the denominator is 0 or BLANK.
+Average Bill Value =
+DIVIDE ( [Revenue], [Bills] )
+
+// Average revenue per store, computed per store and then averaged (not total / store count of all stores).
+Average Revenue per Store =
+AVERAGEX ( VALUES ( Store[store] ), [Revenue] )
+
+// Discount as a share of gross sales. Variables make the formula readable and are evaluated once.
+Discount % =
+VAR GrossValue = [Gross Sales]
+VAR DiscountValue = [Total Discount]
+RETURN
+    DIVIDE ( DiscountValue, GrossValue )
+
+// Share of revenue paid through UPI.
+UPI Revenue =
+CALCULATE ( [Revenue], Sales[payment_mode] = "UPI" )
+
+UPI Share % =
+DIVIDE ( [UPI Revenue], [Revenue] )

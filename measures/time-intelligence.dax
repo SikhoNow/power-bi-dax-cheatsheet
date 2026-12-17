@@ -1,0 +1,69 @@
+// ============================================================
+// Time intelligence
+// Requires a marked Date table related to Sales[date] (see date-table.dax).
+// Indian fiscal year: April to March, so year-to-date functions get year end "3/31".
+// ============================================================
+
+// Fiscal year to date (April to the current date in context).
+Revenue FYTD =
+TOTALYTD ( [Revenue], 'Date'[Date], "3/31" )
+
+// Same result written with CALCULATE + DATESYTD.
+Revenue FYTD (DATESYTD) =
+CALCULATE ( [Revenue], DATESYTD ( 'Date'[Date], "3/31" ) )
+
+// Month to date and quarter to date. Quarters follow calendar quarters (Jan-Mar, Apr-Jun, ...),
+// which line up with Indian fiscal quarters because the fiscal year starts in April.
+Revenue MTD =
+TOTALMTD ( [Revenue], 'Date'[Date] )
+
+Revenue QTD =
+TOTALQTD ( [Revenue], 'Date'[Date] )
+
+// Same period last year. Needs at least two years of data to return values.
+Revenue LY =
+CALCULATE ( [Revenue], SAMEPERIODLASTYEAR ( 'Date'[Date] ) )
+
+Revenue YoY % =
+VAR CurrentRevenue = [Revenue]
+VAR LastYearRevenue = [Revenue LY]
+RETURN
+    DIVIDE ( CurrentRevenue - LastYearRevenue, LastYearRevenue )
+
+// Previous month, for month-over-month comparison in a visual sliced by month.
+Revenue PM =
+CALCULATE ( [Revenue], DATEADD ( 'Date'[Date], -1, MONTH ) )
+
+Revenue MoM % =
+DIVIDE ( [Revenue] - [Revenue PM], [Revenue PM] )
+
+// PREVIOUSMONTH returns the whole previous month, even if the current context is a single day.
+Revenue Previous Full Month =
+CALCULATE ( [Revenue], PREVIOUSMONTH ( 'Date'[Date] ) )
+
+// Rolling 3 months ending on the last date in the current context.
+Revenue Rolling 3M =
+CALCULATE (
+    [Revenue],
+    DATESINPERIOD ( 'Date'[Date], MAX ( 'Date'[Date] ), -3, MONTH )
+)
+
+// Average monthly revenue over the rolling 3 months.
+// Divides by the number of months that actually have data, so the first
+// two months of the dataset are not understated.
+Revenue Rolling 3M Avg =
+VAR MonthsWithData =
+    CALCULATE (
+        DISTINCTCOUNT ( 'Date'[Year Month] ),
+        DATESINPERIOD ( 'Date'[Date], MAX ( 'Date'[Date] ), -3, MONTH ),
+        Sales
+    )
+RETURN
+    DIVIDE ( [Revenue Rolling 3M], MonthsWithData )
+
+// Running total from the first date in the Date table, ignoring the year boundary.
+Revenue Running Total =
+CALCULATE (
+    [Revenue],
+    FILTER ( ALL ( 'Date'[Date] ), 'Date'[Date] <= MAX ( 'Date'[Date] ) )
+)

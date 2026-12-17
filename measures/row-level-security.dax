@@ -1,0 +1,21 @@
+// ============================================================
+// Row-level security (RLS)
+// Modeling > Manage roles > create a role > pick the table > add a DAX filter.
+// The filter is a boolean expression evaluated for each row of that table.
+// Test with Modeling > View as. Assign people to roles in the Power BI service.
+// RLS applies to viewers in the service; it does not restrict the author in Desktop.
+// ============================================================
+
+// Static role "Pune managers": filter on the Store table.
+// Because Store filters Sales through the relationship, they see only Pune sales.
+[city] = "Pune"
+
+// Dynamic role: one role for everyone, each user sees only their own stores.
+// Needs a mapping table StoreAccess ( email, store ) related to Store[store].
+// Filter on the StoreAccess table:
+[email] = USERPRINCIPALNAME ()
+// For this to reach Sales, the StoreAccess -> Store relationship must let the filter
+// flow to Store (set it to filter in both directions and tick
+// "Apply security filter in both directions"), or filter Store directly:
+// Store filter:
+// [store] IN CALCULATETABLE ( VALUES ( StoreAccess[store] ), StoreAccess[email] = USERPRINCIPALNAME () )

@@ -1,0 +1,40 @@
+// ============================================================
+// Ranking and top N
+// ============================================================
+
+// Rank of each store by revenue among all stores. ALL removes the store filter
+// so every store is compared, not just the one on the current row.
+// DENSE gives 1, 2, 2, 3 on ties; the default SKIP gives 1, 2, 2, 4.
+Store Rank =
+IF (
+    HASONEVALUE ( Store[store] ),
+    RANKX ( ALL ( Store[store] ), [Revenue], , DESC, DENSE )
+)
+
+// Rank among the stores currently visible (respects slicers, for example a city slicer).
+Store Rank (visible) =
+IF (
+    HASONEVALUE ( Store[store] ),
+    RANKX ( ALLSELECTED ( Store[store] ), [Revenue], , DESC, DENSE )
+)
+
+// Revenue from the top 5 products. TOPN returns a table, which CALCULATE uses as a filter.
+// Note: TOPN can return more than 5 rows when values tie.
+Top 5 Products Revenue =
+CALCULATE (
+    [Revenue],
+    TOPN ( 5, ALL ( Product[product] ), [Revenue], DESC )
+)
+
+Top 5 Products Share % =
+DIVIDE ( [Top 5 Products Revenue], CALCULATE ( [Revenue], ALL ( Product[product] ) ) )
+
+// Show revenue only for the top 3 products, BLANK for the rest (use as a visual filter: is not blank).
+Revenue if Top 3 Product =
+IF ( [Product Rank] <= 3, [Revenue] )
+
+Product Rank =
+IF (
+    HASONEVALUE ( Product[product] ),
+    RANKX ( ALL ( Product[product] ), [Revenue], , DESC, DENSE )
+)
